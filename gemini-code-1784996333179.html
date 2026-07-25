@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroEnglish Free - Singapore & Performance</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --accent: #2563eb;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 15px;
+      display: flex;
+      justify-content: center;
+    }
+    .app { max-width: 600px; width: 100%; }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 18px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    header p { margin: 5px 0 0 0; font-size: 0.8rem; opacity: 0.9; }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+    .tab-btn {
+      flex: 1; padding: 12px; border: none;
+      background: #e2e8f0; color: #475569;
+      font-weight: bold; border-radius: 8px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: white; }
+
+    .card {
+      background: var(--card); padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+      margin-bottom: 15px;
+    }
+
+    textarea {
+      width: 100%; padding: 10px; border: 1px solid #cbd5e1;
+      border-radius: 6px; box-sizing: border-box; margin-top: 8px;
+    }
+
+    button.action-btn {
+      width: 100%; background: var(--primary); color: white;
+      border: none; padding: 12px; border-radius: 8px;
+      font-weight: bold; cursor: pointer; margin-top: 10px;
+    }
+
+    .chat-box {
+      max-height: 280px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;
+    }
+    .msg { padding: 10px 14px; border-radius: 10px; max-width: 85%; font-size: 0.9rem; }
+    .msg.sg { background: #e0f2fe; align-self: flex-start; color: #0369a1; }
+    .msg.user { background: #dcfce7; align-self: flex-end; color: #15803d; }
+
+    .feedback {
+      background: #fffbeeb; border-left: 4px solid #f59e0b;
+      padding: 12px; font-size: 0.88rem; margin-top: 10px; border-radius: 4px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>✈️ AeroEnglish Free</h1>
+    <p>Pratique orale & Écoute - Customer Services</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab1-btn" onclick="switchTab(1)">🎧 Compréhension</button>
+    <button class="tab-btn" id="tab2-btn" onclick="switchTab(2)">🎙️ Expression</button>
+  </div>
+
+  <div id="tab1" class="card">
+    <h3>🎧 Listening: KPIs & Fleet Metrics</h3>
+    <p style="font-size:0.85rem; color:#64748b;">Écoute la phrase technique et note les chiffres clés.</p>
+    
+    <button class="action-btn" onclick="playCurrentScenario()">🔊 Écouter / Rejouer l'extrait</button>
+    <button class="action-btn" style="background:#475569;" onclick="nextScenario()">🎲 Phrase suivante</button>
+
+    <div style="margin-top:15px;">
+      <label style="font-size:0.85rem; font-weight:bold;">Ce que tu as compris :</label>
+      <textarea id="listenInput" rows="2" placeholder="Saisis les valeurs ou acronymes entendus..."></textarea>
+      <button class="action-btn" style="background:#059669;" onclick="checkListening()">Vérifier</button>
+    </div>
+
+    <div id="listenResult" class="feedback hidden"></div>
+  </div>
+
+  <div id="tab2" class="card hidden">
+    <h3>🎙️ Meeting Roleplay (Customer Services)</h3>
+    <p style="font-size:0.85rem; color:#64748b;">Mise en situation : Justification de TAT & Plan d'action.</p>
+    
+    <div class="chat-box" id="chatBox">
+      <div class="msg sg"><b>🇸🇬 Tan Wei Ming:</b> Hi, Fleet Mgmt is asking about the 52-day repair TAT on the flight computer. What is your mitigation plan?</div>
+    </div>
+
+    <button id="recordBtn" class="action-btn" onclick="toggleRecord()">🎤 Parler au micro</button>
+    
+    <div id="roleplayFeedback" class="feedback hidden"></div>
+  </div>
+</div>
+
+<script>
+  // Banque de phrases de test Customer Services
+  const scenarios = [
+    { text: "Aircraft A350 MSN 402 dispatch reliability dropped to 98.2 percent last month.", kpi: "98.2%" },
+    { text: "The Mean Time Between Failures for the APU generator stands at 1450 flight hours.", kpi: "1450" },
+    { text: "We must reduce the Turnaround Time for the landing gear overhaul from 45 days down to 30 days.", kpi: "45 / 30 days" },
+    { text: "Flight SQ321 is delayed in Changi for 3 hours due to an avionics sensor failure.", kpi: "3 hours" },
+    { text: "The component stock availability at the Singapore hub is currently at 88 percent.", kpi: "88%" }
+  ];
+  
+  let currentIndex = 0;
+
+  function switchTab(tabIndex) {
+    document.getElementById('tab1').classList.toggle('hidden', tabIndex !== 1);
+    document.getElementById('tab2').classList.toggle('hidden', tabIndex !== 2);
+    document.getElementById('tab1-btn').classList.toggle('active', tabIndex === 1);
+    document.getElementById('tab2-btn').classList.toggle('active', tabIndex === 2);
+  }
+
+  // --- SYNTHÈSE VOCALE NATIVE (Lecture) ---
+  function speakText(text) {
+    window.speechSynthesis.cancel(); // Annule les lectures en cours
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-SG'; // Tente d'utiliser l'accent anglais de Singapour
+    utterance.rate = 0.9;     // Vitesse de diction
+    
+    // Si la voix Singapour n'est pas installée sur le système, bascule sur une voix anglaise standard
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function playCurrentScenario() {
+    speakText(scenarios[currentIndex].text);
+  }
+
+  function nextScenario() {
+    currentIndex = (currentIndex + 1) % scenarios.length;
+    document.getElementById('listenInput').value = '';
+    document.getElementById('listenResult').classList.add('hidden');
+    playCurrentScenario();
+  }
+
+  function checkListening() {
+    const userVal = document.getElementById('listenInput').value.trim();
+    const resBox = document.getElementById('listenResult');
+    const sc = scenarios[currentIndex];
+    
+    resBox.innerHTML = `
+      <b>Texte exact :</b> "${sc.text}"<br>
+      <b>Métrique clé à saisir :</b> ${sc.kpi}<br><br>
+      <i>Astuce : Réécoute 2 à 3 fois si besoin pour caler ton oreille sur le rythme haché de la phrase.</i>
+    `;
+    resBox.classList.remove('hidden');
+  }
+
+  // --- RECONNAISSANCE VOCALE NATIVE (Saisie au micro) ---
+  let isRecording = false;
+  let recognition;
+
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+
+    recognition.onresult = (event) => {
+      const text = event.results[0][0].transcript;
+      addMessage('user', text);
+      generateLocalFeedback(text);
+    };
+
+    recognition.onend = () => {
+      const btn = document.getElementById('recordBtn');
+      btn.style.background = "var(--primary)";
+      btn.innerText = "🎤 Parler au micro";
+      isRecording = false;
+    };
+  }
+
+  function toggleRecord() {
+    if (!recognition) return alert("Reconnaissance vocale non supportée. Utilise Chrome sur PC/Android ou Safari sur iPhone.");
+    const btn = document.getElementById('recordBtn');
+    if (!isRecording) {
+      recognition.start();
+      btn.style.background = "#dc2626";
+      btn.innerText = "🛑 Parle maintenant...";
+      isRecording = true;
+    } else {
+      recognition.stop();
+    }
+  }
+
+  function addMessage(role, text) {
+    const chat = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = `msg ${role === 'user' ? 'user' : 'sg'}`;
+    div.innerHTML = `<b>${role === 'user' ? 'Vous' : '🇸🇬 Tan Wei Ming'}:</b> ${text}`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  // --- FEEDBACK & SIMULATION SANS CLÉ ---
+  function generateLocalFeedback(userSpeech) {
+    const box = document.getElementById('roleplayFeedback');
+    
+    // Simulation simple de relance du collègue
+    setTimeout(() => {
+      addMessage('sg', "Noted. But we need a clear commitment on when the spare part will arrive in Singapore. Can you expedite the shipment?");
+      speakText("Noted. But we need a clear commitment on when the spare part will arrive in Singapore. Can you expedite the shipment?");
+    }, 1200);
+
+    // Feedback d'expression
+    box.innerHTML = `
+      <b>💡 Feedback d'expression :</b><br>
+      • <b>Ce que l'outil a capté :</b> "${userSpeech}"<br>
+      • <b>Vocabulaire Pro à utiliser :</b> Pense aux termes comme <i>"streamline the process"</i>, <i>"expedite shipping"</i>, ou <i>"mitigate delays"</i>.
+    `;
+    box.classList.remove('hidden');
+  }
+</script>
+</body>
+</html>
